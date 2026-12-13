@@ -1,4 +1,4 @@
-# SUP-02 : Confirmer un écrasement depuis le navigateur
+# BAT-2 : Confirmer un écrasement depuis le navigateur
 
 **Demande de Nadia Ferrand, responsable du support**
 
@@ -6,7 +6,7 @@
 
 ## Périmètre
 
-Applique l’[ADR 003](../adr/003-confirmation-ecrasement.md) en partant des événements de [SUP-01](SUP-01.md). Le flux SSE ne va que du serveur vers le navigateur : la décision arrive par une seconde requête.
+Applique l’[ADR 003](../adr/003-confirmation-ecrasement.md) en partant des événements de [BAT-1](BAT-1.md). Le flux SSE ne va que du serveur vers le navigateur : la décision arrive par une seconde requête.
 
 1. Quand `ecrire_fiche` vise une fiche existante, le serveur enregistre une proposition liée à la conversation : nom, contenu proposé et état de la fiche au moment de la proposition. Le fichier reste inchangé. Le résultat renvoyé au modèle indique que la décision appartient à la personne.
 2. Le flux transmet un événement `confirmation` avec `id` (identifiant de la proposition) et `nom`, après le résultat de l’appel.

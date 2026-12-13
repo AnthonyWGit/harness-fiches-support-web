@@ -53,4 +53,4 @@ SERVICE=simule python -m assistant
 python -m pytest -q
 ```
 
-Les [décisions d’architecture](docs/adr/) décrivent les choix techniques. L’[ADR 004](docs/adr/004-evenements-du-tour-en-sse.md) montre le trajet d’une question entre la WebUI, le serveur et le modèle. Les tickets décrivent les évolutions prévues : [SUP-01](docs/tickets/SUP-01.md), [SUP-02](docs/tickets/SUP-02.md) et [SUP-03](docs/tickets/SUP-03.md).
+Les [décisions d’architecture](docs/adr/) décrivent les choix techniques. L’[ADR 004](docs/adr/004-evenements-du-tour-en-sse.md) montre le trajet d’une question entre la WebUI, le serveur et le modèle. Commence par [BAT-1 : Montrer les appels d’outil pendant le tour](docs/tickets/BAT-1.md). Deux extensions suivent : [BAT-2 : Confirmer un écrasement depuis le navigateur](docs/tickets/BAT-2.md) et [BAT-3 : Afficher la réponse au fil de sa rédaction](docs/tickets/BAT-3.md).
