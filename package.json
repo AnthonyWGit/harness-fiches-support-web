@@ -1,0 +1,8 @@
+{
+  "name": "harness-fiches-support-web",
+  "private": true,
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.1"
+  }
+}

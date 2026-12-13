@@ -1,0 +1,72 @@
+@scope (.formulaire) {
+  :scope {
+    padding-block: var(--espace-2) var(--espace-4);
+  }
+
+  .composition {
+    display: grid;
+    gap: var(--espace-2);
+    background: var(--surface);
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    padding: var(--espace-2);
+  }
+
+  textarea {
+    min-inline-size: 0;
+    max-block-size: 25dvh;
+    resize: vertical;
+    border: 0;
+    border-radius: var(--rayon-controle);
+    background: var(--surface);
+    color: var(--texte);
+    padding: var(--espace-2);
+  }
+
+  textarea::placeholder {
+    color: var(--texte-secondaire);
+  }
+
+  .envoi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-2);
+  }
+
+  select {
+    min-inline-size: 0;
+    max-inline-size: min(100%, 20rem);
+    flex: 1 1 9rem;
+    min-block-size: var(--hauteur-controle);
+    border: 1px solid var(--bordure-champ);
+    border-radius: var(--rayon-controle);
+    background: var(--surface);
+    color: var(--texte);
+    padding-inline: var(--espace-2);
+    font-size: var(--taille-mention);
+  }
+
+  button {
+    margin-inline-start: auto;
+    background: var(--action);
+    color: var(--texte-sur-action);
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--action-survolee);
+  }
+
+  .retours {
+    color: var(--texte-secondaire);
+    font-size: var(--taille-mention);
+  }
+
+  .retours:has(p:not(:empty)) {
+    margin-block-end: var(--espace-2);
+  }
+
+  [role="alert"] {
+    color: var(--texte-erreur);
+  }
+}

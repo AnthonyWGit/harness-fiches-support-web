@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Assistant des fiches support | Batifact</title>
+    <link rel="stylesheet" href="/static/global.css">
+    <link rel="stylesheet" href="/static/composants/entete/entete.css">
+    <link rel="stylesheet" href="/static/composants/formulaire/formulaire.css">
+    <link rel="stylesheet" href="/static/composants/conversation/conversation.css">
+    <link rel="stylesheet" href="/static/composants/tour/tour.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "marked": "/modules/marked/lib/marked.esm.js",
+          "dompurify": "/modules/dompurify/dist/purify.es.mjs"
+        }
+      }
+    </script>
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="entete">
+        <div>
+          <p class="signature">Batifact · Support</p>
+          <h1>Assistant des fiches support</h1>
+        </div>
+        <button id="nouvelle" type="button">Nouvelle conversation</button>
+      </header>
+      <section id="fil" class="conversation" aria-label="Conversation" tabindex="0">
+        <div class="historique">
+          <div role="log" aria-label="Messages">
+            <ol id="conversation" role="list"></ol>
+          </div>
+          <div class="amorce">
+            <h2>Comment puis-je t’aider ?</h2>
+            <p>Retrouve une procédure ou prépare une nouvelle fiche support.</p>
+          </div>
+        </div>
+      </section>
+      <form id="formulaire" class="formulaire">
+        <div class="retours">
+          <p id="etat" role="status"></p>
+          <p id="erreur" role="alert"></p>
+        </div>
+        <div class="composition">
+          <label for="question" class="visuellement-masque">Ton message</label>
+          <textarea id="question" name="question" rows="2" maxlength="4000" placeholder="Écris un message…" aria-describedby="aide-saisie" required></textarea>
+          <p id="aide-saisie" class="visuellement-masque">Entrée pour envoyer, Maj+Entrée pour aller à la ligne.</p>
+          <div class="envoi">
+            <label for="fiche" class="visuellement-masque">Fiche à joindre (facultatif)</label>
+            <select id="fiche" name="fiche">
+              <option value="">Joindre une fiche</option>
+            </select>
+            <button type="submit">Envoyer</button>
+          </div>
+        </div>
+      </form>
+    </main>
+    <template id="tour">
+      <li class="tour">
+        <div class="message-technicien">
+          <span class="visuellement-masque">Toi :</span>
+          <p class="question texte"></p>
+        </div>
+        <div class="message-assistant" aria-busy="true">
+          <span class="visuellement-masque">Assistant :</span>
+          <div class="reponse"></div>
+          <span class="attente" aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

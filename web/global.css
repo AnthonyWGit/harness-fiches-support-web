@@ -1,0 +1,149 @@
+/* Reset adapté de Josh W. Comeau : https://www.joshwcomeau.com/css/custom-css-reset/ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+*:where(:not(dialog)) {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    interpolate-size: allow-keywords;
+  }
+}
+
+body {
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+img, picture, video, canvas, svg {
+  display: block;
+  max-width: 100%;
+}
+
+input, button, textarea, select {
+  font: inherit;
+}
+
+p, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+}
+
+/* Charte Batifact, inspirée de la palette neutre d’AI Hero. */
+:root {
+  color-scheme: light;
+  --fond-page: oklch(0.985 0 0);
+  --surface: oklch(1 0 0);
+  --surface-discrete: oklch(0.97 0 0);
+  --texte: oklch(0.145 0 0);
+  --texte-secondaire: oklch(0.50 0 0);
+  --action: oklch(0.205 0 0);
+  --action-survolee: oklch(0.28 0 0);
+  --texte-sur-action: oklch(0.985 0 0);
+  --bordure: oklch(0.90 0 0);
+  --bordure-champ: oklch(0.64 0 0);
+  --focus: oklch(0.48 0 0);
+  --texte-erreur: oklch(0.52 0.19 27.3);
+  --police: "Geist", system-ui, sans-serif;
+  --police-code: "Geist Mono", ui-monospace, monospace;
+  --taille-mention: 0.875rem;
+  --taille-sous-titre: 1.25rem;
+  --taille-titre: clamp(1.125rem, 3vw, 1.5rem);
+  --graisse-forte: 600;
+  --espace-1: 0.25rem;
+  --espace-2: 0.5rem;
+  --espace-3: 0.75rem;
+  --espace-4: 1rem;
+  --espace-6: 1.5rem;
+  --espace-8: 2rem;
+  --rayon: 0.625rem;
+  --rayon-controle: calc(var(--rayon) - 0.125rem);
+  --largeur-page: 48rem;
+  --hauteur-controle: 2.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fond-page: oklch(0.145 0 0);
+    --surface: oklch(0.205 0 0);
+    --surface-discrete: oklch(0.269 0 0);
+    --texte: oklch(0.985 0 0);
+    --texte-secondaire: oklch(0.75 0 0);
+    --action: oklch(0.922 0 0);
+    --action-survolee: oklch(1 0 0);
+    --texte-sur-action: oklch(0.205 0 0);
+    --bordure: oklch(0.34 0 0);
+    --bordure-champ: oklch(0.55 0 0);
+    --focus: oklch(0.80 0 0);
+    --texte-erreur: oklch(0.75 0.145 23);
+  }
+}
+
+body {
+  background: var(--fond-page);
+  color: var(--texte);
+  font-family: var(--police);
+}
+
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100dvh;
+  min-block-size: 28rem;
+  max-inline-size: var(--largeur-page);
+  margin-inline: auto;
+  padding-inline: clamp(var(--espace-4), 4vw, var(--espace-8));
+}
+
+.visuellement-masque {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+h1, h2 {
+  font-weight: var(--graisse-forte);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: var(--taille-titre);
+}
+
+h2 {
+  font-size: var(--taille-sous-titre);
+}
+
+button {
+  border: 1px solid transparent;
+  border-radius: var(--rayon-controle);
+  min-block-size: var(--hauteur-controle);
+  padding: var(--espace-2) var(--espace-4);
+  font-size: var(--taille-mention);
+  font-weight: var(--graisse-forte);
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}

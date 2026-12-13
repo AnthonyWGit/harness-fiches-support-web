@@ -1,0 +1,28 @@
+@scope (.entete) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-2) var(--espace-4);
+    border-block-end: 1px solid var(--bordure);
+    padding-block: var(--espace-3);
+  }
+
+  .signature {
+    margin-block-end: var(--espace-1);
+    color: var(--texte-secondaire);
+    font-size: var(--taille-mention);
+    font-weight: var(--graisse-forte);
+  }
+
+  button {
+    border-color: var(--bordure-champ);
+    background: var(--surface);
+    color: var(--texte);
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--surface-discrete);
+  }
+}
