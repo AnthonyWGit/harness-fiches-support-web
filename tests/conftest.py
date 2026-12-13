@@ -7,6 +7,7 @@ from assistant.configuration import charger_limites
 def service_simule_sans_pause(monkeypatch):
     """Le service simulé répond sans attendre pendant les tests."""
     monkeypatch.setenv("SIMULE_PAUSE_S", "0")
+    monkeypatch.setenv("SIMULE_PAUSE_FRAGMENT_S", "0")
 
 
 @pytest.fixture
