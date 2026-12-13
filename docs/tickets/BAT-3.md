@@ -1,4 +1,4 @@
-# SUP-03 : Afficher la réponse au fil de sa rédaction
+# BAT-3 : Afficher la réponse au fil de sa rédaction
 
 **Demande de Nadia Ferrand, responsable du support**
 
@@ -14,7 +14,7 @@ git fetch diffusion
 git merge diffusion/depart-sup-03
 ```
 
-`git remote add` n’est utile qu’une fois par clone. La fusion n’écrase pas ton travail de SUP-01 et SUP-02 : elle ajoute l’ADR et complète `assistant/service_simule.py`. Les tests existants passent toujours après la fusion.
+`git remote add` n’est utile qu’une fois par clone. La fusion n’écrase pas ton travail sur BAT-1 et BAT-2 : elle ajoute l’ADR et complète `assistant/service_simule.py`. Les tests existants passent toujours après la fusion.
 
 ## Périmètre
 

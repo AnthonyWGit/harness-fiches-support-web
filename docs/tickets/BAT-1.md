@@ -1,4 +1,4 @@
-# SUP-01 : Montrer les appels d’outil pendant le tour
+# BAT-1 : Montrer les appels d’outil pendant le tour
 
 **Demande de Nadia Ferrand, responsable du support**
 
@@ -30,4 +30,4 @@ Dans le fil, chaque appel apparaît entre la question et la réponse, dans l’o
 | `boucle` | Les appels apparaissent un à un, puis l’erreur de limite. |
 | Navigation au clavier | Le technicien envoie une question et déplie le détail d’un refus sans souris. |
 
-Le service simulé marque une pause avant chaque réponse (`SIMULE_PAUSE_S`, 0,6 s par défaut) : l’ordre d’arrivée se voit à l’œil. La demande de fusion inclut des tests de `poser` et du flux SSE basés sur le service simulé, ainsi que les vérifications réalisées dans le navigateur. La confirmation d’un écrasement dans le navigateur relève de [SUP-02](SUP-02.md).
+Le service simulé marque une pause avant chaque réponse (`SIMULE_PAUSE_S`, 0,6 s par défaut) : l’ordre d’arrivée se voit à l’œil. La demande de fusion inclut des tests de `poser` et du flux SSE basés sur le service simulé, ainsi que les vérifications réalisées dans le navigateur. La confirmation d’un écrasement dans le navigateur relève de [BAT-2](BAT-2.md).
