@@ -1,7 +1,5 @@
 """Échanges avec le service d’IA, réel ou simulé."""
 
-# BAT-3 : ajoute une version en flux de la fonction envoyer.
-
 import openai
 
 from assistant.configuration import ConfigurationInvalide
