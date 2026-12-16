@@ -1,6 +1,6 @@
 import { listerFiches, ouvrirConversation, poserQuestion } from "./api.js";
 import { envoyerAvecEntree, remplirFiches } from "./composants/formulaire/formulaire.js";
-import { afficherErreur, afficherReponse, tourConversation } from "./composants/tour/tour.js";
+import { afficherErreur, afficherReponse, ajouterAppel, mettreAJourAppel, tourConversation } from "./composants/tour/tour.js";
 
 const formulaire = document.querySelector("#formulaire");
 const question = document.querySelector("#question");
