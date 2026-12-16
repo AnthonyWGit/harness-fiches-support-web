@@ -38,16 +38,18 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
         message = reponse.choices[0].message
         messages.append(message.model_dump(exclude_none=True))  # objet du SDK converti en dictionnaire
         if not message.tool_calls:
+            # yield transmet une valeur à la boucle qui lit poser, puis reprend au même endroit.
             # content vaut None sans texte : or "" donne alors ""
             yield {"type": "reponse", "texte": message.content or ""}
             return
-        # BAT-1 : émets les événements d’outil avant et après l’exécution.
         for appel in message.tool_calls:
+            # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
             appels += 1
             if appels > limites["appels_outil_max"]:
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
             else:
                 resultat = executer_et_signaler(appel, limites, confirmer, signaler)
+            # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
             messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
         if appels > limites["appels_outil_max"]:
             raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
