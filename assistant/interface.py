@@ -25,9 +25,9 @@ def signaler(texte):
     console.print(f"[italic]{texte}[/italic]")
 
 
-# BAT-1 et BAT-3 : affiche les événements du tour dans le terminal.
 def afficher(evenement):
     """Affiche un événement du tour de conversation."""
+    # BAT-1 : affiche le nom de l’outil à l’appel, puis son statut au résultat.
     if evenement["type"] == "reponse":
         console.print(Markdown(evenement["texte"]))
 
