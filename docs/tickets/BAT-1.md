@@ -17,6 +17,26 @@ Le flux d’événements de la route des questions transmet déjà la réponse f
 
 Dans le fil, chaque appel apparaît entre la question et la réponse, dans l’ordre de la boucle. Il indique l’outil, la fiche quand elle est connue et son état : en cours, exécuté ou refusé. Les arguments et le résultat renvoyé au modèle se déplient au clavier comme à la souris. Le terminal affiche aussi chaque appel et son résultat. Aucun événement ne transmet la configuration du service ni la clé.
 
+## Par où commencer
+
+Dans `assistant/conversation.py`, repère le `yield` qui transmet la réponse finale au code qui parcourt `poser`. Essaie ce petit exemple en Python :
+
+```python
+def suivre():
+    yield "Avant"
+    print("Je fais le travail")
+    yield "Après"
+
+for message in suivre():
+    print(message)
+```
+
+La boucle affiche « Avant » avant que la fonction ne reprenne et affiche « Je fais le travail ». Avec `return`, la fonction s’arrêterait à la première valeur.
+
+1. Dans `poser`, ajoute les deux événements autour de l’exécution de l’outil. Pour `lis modifier-taux-tva.md`, vérifie l’ordre dans la réponse de la requête SSE, dans l’onglet Réseau du navigateur : `appel`, `resultat`, `reponse`.
+2. Dans `web/app.js`, commence par afficher le nom de l’outil quand `appel` arrive. Complète la même ligne quand `resultat` arrive.
+3. Dans `assistant/interface.py`, traite ces événements pour les afficher aussi dans le terminal.
+
 ## Critères d’acceptation
 
 | Scénario avec le service simulé | Résultat observable |
