@@ -27,9 +27,8 @@ async function pendant(message, action) {
   }
 }
 
-// BAT-1 : ajoute la ligne de l’appel et retrouve-la par son identifiant au résultat.
-// BAT-2 : affiche la demande, puis la décision dans le fil.
-// BAT-3 : ajoute les fragments de texte à la réponse en cours.
+// BAT-1 : ajoute une ligne à 'appel', puis retrouve-la par son identifiant à 'resultat'.
+// BAT-2 : à 'confirmation', affiche les choix puis attends la réponse du serveur pour ajouter le résultat au fil.
 function suivreEvenement(tour, evenement) {
   switch (evenement.type) {
     case "reponse":
