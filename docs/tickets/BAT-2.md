@@ -12,7 +12,7 @@ Applique l’[ADR 003](../adr/003-confirmation-ecrasement.md) en partant des év
 2. Le flux transmet un événement `confirmation` avec `id` (identifiant de la proposition) et `nom`, après le résultat de l’appel.
 3. `POST /api/conversations/{id}/propositions/{proposition}` reçoit `{ "decision": "ecraser" }` ou `{ "decision": "garder" }`. Le serveur vérifie que la fiche n’a pas changé depuis la proposition, applique la décision une seule fois et l’ajoute à l’historique de la conversation, sans interroger le modèle. Il renvoie le résultat en JSON.
 
-Décris l’événement et la route dans le [contrat HTTP](../api.md). Dans le fil, la demande de confirmation nomme la fiche et propose deux boutons. Après la décision, les boutons disparaissent et le résultat s’affiche. Le terminal garde sa confirmation interactive.
+Décris l’événement et la route dans le [contrat HTTP](../api.md). Dans le fil, la demande de confirmation nomme la fiche et propose deux boutons. Quand le serveur accepte la décision, les boutons disparaissent. Ajoute une ligne dans le fil, sous la réponse, qui nomme la fiche et indique si elle a été remplacée ou gardée. Garde le badge dans la ligne de l’appel. Le terminal garde sa confirmation interactive.
 
 ## Critères d’acceptation
 
