@@ -29,8 +29,16 @@ async function pendant(message, action) {
 
 // BAT-1 : ajoute une ligne à 'appel', puis retrouve-la par son identifiant à 'resultat'.
 // BAT-2 : à 'confirmation', affiche les choix puis attends la réponse du serveur pour ajouter le résultat au fil.
-function suivreEvenement(tour, evenement) {
-  switch (evenement.type) {
+function suivreEvenement(tour, evenement) 
+{
+  switch (evenement.type) 
+  {
+    case "appel":
+      ajouterAppel(tour, evenement);       // ligne « En cours » + data-id
+      break;
+    case "resultat":
+      mettreAJourAppel(tour, evenement);   // retrouve la ligne par id, état + détail
+      break;
     case "reponse":
       afficherReponse(tour, evenement.texte);
       break;
