@@ -6,12 +6,12 @@
 
 ## Démarrer
 
-La branche `depart-sup-03` du dépôt de diffusion ajoute l’[ADR 005](../adr/005-texte-mot-par-mot.md) et le mode flux du service simulé. Récupère-la dans ta branche de travail :
+La branche `depart-bat-3` du dépôt de diffusion ajoute l’[ADR 005](../adr/005-texte-mot-par-mot.md) et le mode flux du service simulé. Récupère-la dans ta branche de travail :
 
 ```sh
 git remote add diffusion https://github.com/SIMPLON-DIST-DEVIA-P1-199833/harness-fiches-support-web.git
 git fetch diffusion
-git merge diffusion/depart-sup-03
+git merge diffusion/depart-bat-3
 ```
 
 `git remote add` n’est utile qu’une fois par clone. La fusion n’écrase pas ton travail sur BAT-1 et BAT-2 : elle ajoute l’ADR et complète `assistant/service_simule.py`. Les tests existants passent toujours après la fusion.
