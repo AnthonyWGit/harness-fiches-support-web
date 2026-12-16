@@ -15,6 +15,8 @@ Mots-clés reconnus dans la première ligne de ta dernière question :
     refus              la clé est refusée
 Sans mot-clé, il répond par un texte. Après un résultat d’outil, il le résume.
 Chaque réponse arrive après une pause de SIMULE_PAUSE_S secondes (0.6 par défaut), pour voir la boucle avancer.
+Avec stream=True, comme le SDK, create renvoie des fragments : le texte mot par mot, les arguments d’un appel
+d’outil en plusieurs morceaux. SIMULE_PAUSE_FRAGMENT_S sépare deux fragments (0.05 par défaut).
 Le reste du fichier imite le SDK : l’atelier ne demande pas de le lire.
 """
 
@@ -27,7 +29,7 @@ from types import SimpleNamespace
 
 import httpx2
 import openai
-from openai.types.chat import ChatCompletion
+from openai.types.chat import ChatCompletion, ChatCompletionChunk
 
 URL_SIMULEE = "http://service-simule/v1/chat/completions"
 
@@ -81,17 +83,20 @@ def cle_refusee():
 class ServiceSimule:
     """S’utilise comme le client OpenAI : client.chat.completions.create(model=..., messages=...)."""
 
-    def __init__(self, reponses=None, pause_s=None):
+    def __init__(self, reponses=None, pause_s=None, pause_fragment_s=None):
         self.reponses = None if reponses is None else list(reponses)
         self.pause_s = float(os.getenv("SIMULE_PAUSE_S", "0.6")) if pause_s is None else pause_s
+        if pause_fragment_s is None:
+            pause_fragment_s = float(os.getenv("SIMULE_PAUSE_FRAGMENT_S", "0.05"))
+        self.pause_fragment_s = pause_fragment_s
         self.requetes = []
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._creer))
         self._appels = 0
 
-    def _creer(self, model, messages, tools=None, **options):
+    def _creer(self, model, messages, tools=None, stream=False, **options):
         # Comme le SDK, accepte les messages du modèle tels que reçus, sans conversion en dictionnaire.
         messages = [m.model_dump(exclude_none=True) if hasattr(m, "model_dump") else m for m in messages]
-        self.requetes.append({"messages": copy.deepcopy(messages), "tools": tools})
+        self.requetes.append({"messages": copy.deepcopy(messages), "tools": tools, "stream": stream})
         if self.reponses is None:
             prevue = self._selon_mots_cles(messages)
         elif self.reponses:
@@ -101,6 +106,8 @@ class ServiceSimule:
         time.sleep(self.pause_s)
         if isinstance(prevue, Exception):
             raise prevue
+        if stream:
+            return self._fragments(model, prevue)
         return self._completion(model, messages, prevue)
 
     def _selon_mots_cles(self, messages):
@@ -151,3 +158,36 @@ class ServiceSimule:
             "choices": [{"index": 0, "finish_reason": fin, "message": message}],
             "usage": {"prompt_tokens": jetons, "completion_tokens": 20, "total_tokens": jetons + 20},
         })
+
+    def _fragments(self, model, prevue):
+        # Générateur : comme le Stream du SDK, il se parcourt avec for, une seule fois.
+        def fragment(delta, fin=None):
+            return ChatCompletionChunk.model_validate({
+                "id": "simulation",
+                "object": "chat.completion.chunk",
+                "created": 0,
+                "model": model,
+                "choices": [{"index": 0, "delta": delta, "finish_reason": fin}],
+            })
+
+        yield fragment({"role": "assistant", "content": ""})
+        if "texte" in prevue:
+            for mot in re.findall(r"\S*\s*", prevue["texte"]):
+                if mot:
+                    time.sleep(self.pause_fragment_s)
+                    yield fragment({"content": mot})
+            yield fragment({}, "stop")
+            return
+        self._appels += 1
+        # Seul le premier fragment d’un appel porte son id et son nom. Les suivants ne portent que son index.
+        yield fragment({"tool_calls": [{
+            "index": 0,
+            "id": f"appel-{self._appels}",
+            "type": "function",
+            "function": {"name": prevue["outil"], "arguments": ""},
+        }]})
+        arguments = prevue["arguments"]
+        for debut in range(0, len(arguments), 12):
+            time.sleep(self.pause_fragment_s)
+            yield fragment({"tool_calls": [{"index": 0, "function": {"arguments": arguments[debut:debut + 12]}}]})
+        yield fragment({}, "tool_calls")
