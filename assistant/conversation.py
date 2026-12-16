@@ -41,6 +41,7 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             # content vaut None sans texte : or "" donne alors ""
             yield {"type": "reponse", "texte": message.content or ""}
             return
+        # BAT-1 : émets les événements d’outil avant et après l’exécution.
         for appel in message.tool_calls:
             appels += 1
             if appels > limites["appels_outil_max"]:

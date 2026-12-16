@@ -27,7 +27,9 @@ async function pendant(message, action) {
   }
 }
 
-// Chaque événement du flux met à jour le tour. Les types non traités sont ignorés.
+// BAT-1 : ajoute la ligne de l’appel et retrouve-la par son identifiant au résultat.
+// BAT-2 : affiche la demande, puis la décision dans le fil.
+// BAT-3 : ajoute les fragments de texte à la réponse en cours.
 function suivreEvenement(tour, evenement) {
   switch (evenement.type) {
     case "reponse":

@@ -72,6 +72,7 @@ def creer_application(*, configuration=None, limites=None):
         conversations[identifiant] = ConversationWeb(conversation.nouvelle_conversation(limites))
         return {"id": identifiant}
 
+    # BAT-2 : enregistre la proposition pendant le tour, puis traite la décision sur une autre route.
     def suivre_tour(session, question):
         """Transmet chaque événement du tour dès que la boucle le produit."""
         with session.verrou:
