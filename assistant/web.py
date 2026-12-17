@@ -3,6 +3,7 @@
 import hashlib
 import json
 from threading import Lock
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
@@ -22,6 +23,11 @@ QUESTION_NON_ENREGISTREE = "La question n’a pas été ajoutée à la conversat
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     fiche: str | None = Field(default=None, max_length=255)
+
+
+class Decision(BaseModel):
+    # Seules ces deux valeurs sont acceptées ; toute autre donne un 422 automatique.
+    decision: Literal["ecraser", "garder"]
 
 
 class ConversationWeb:
@@ -132,6 +138,38 @@ def creer_application(*, configuration=None, limites=None):
         # Les erreurs détectées avant le flux gardent leur statut HTTP. Après, elles deviennent des événements.
         return StreamingResponse(suivre_tour(session, question), media_type="text/event-stream")
 
+    # BAT-2 (étape 2) : la décision arrive par une seconde requête, sans rappeler le modèle.
+    def decider(identifiant: UUID, proposition: UUID, demande: Decision):
+        session = conversations.get(identifiant)
+        if session is None:
+            raise HTTPException(404, "Conversation introuvable. Ouvre une nouvelle conversation.")
+        with session.verrou:
+            enregistree = session.propositions.get(proposition)
+            if enregistree is None:
+                raise HTTPException(404, "Proposition introuvable dans cette conversation.")
+            if enregistree["appliquee"]:
+                raise HTTPException(409, "Cette proposition a déjà reçu une décision.")
+            nom = enregistree["nom"]
+            try:
+                empreinte_actuelle = empreinte_fiche(nom, limites)
+            except (outils.AccesRefuse, OSError):
+                empreinte_actuelle = None
+            if empreinte_actuelle != enregistree["empreinte"]:
+                raise HTTPException(409, f"La fiche {nom} a changé depuis la proposition : décision refusée.")
+            if demande.decision == "ecraser":
+                outils.chemin_autorise(nom, limites).write_text(enregistree["contenu"], encoding="utf-8")
+                resultat = f"Fiche {nom} remplacée."
+                decision_texte = "fiche remplacée"
+            else:
+                resultat = f"Fiche {nom} gardée, inchangée."
+                decision_texte = "fiche gardée, inchangée"
+            # Appliquée une seule fois, et mentionnée dans l’historique transmis au modèle ensuite.
+            enregistree["appliquee"] = True
+            session.messages.append(
+                {"role": "user", "content": f"Décision de la personne sur la proposition pour {nom} : {decision_texte}."}
+            )
+            return {"id": str(proposition), "nom": nom, "decision": demande.decision, "resultat": resultat}
+
     # Enregistrement manuel des routes (sans décorateur) : fonction + méthode HTTP + adresse.
     app.add_api_route("/", accueil, methods=["GET"], include_in_schema=False)
     app.add_api_route("/api/fiches", lister_fiches, methods=["GET"])
@@ -143,6 +181,6 @@ def creer_application(*, configuration=None, limites=None):
         response_class=StreamingResponse,
         responses={200: {"content": {"text/event-stream": {}}, "description": "Événements du tour, au format SSE."}},
     )
+    app.add_api_route("/api/conversations/{identifiant}/propositions/{proposition}", decider, methods=["POST"])
 
-    # BAT-2 : traite le choix dans une route POST distincte, sans rappeler le modèle.
     return app
