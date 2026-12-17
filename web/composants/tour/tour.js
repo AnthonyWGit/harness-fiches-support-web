@@ -19,31 +19,18 @@ export function ajouterAppel(tour, appel) {
   const liste = tour.querySelector(".appels");
   if (!liste) return;
 
-  const ligne = document.createElement("li");
-  ligne.className = "appel";
+  // La structure de la ligne vient du gabarit #appel (index.html) ; on ne fait que la remplir.
+  const ligne = document.querySelector("#appel").content.cloneNode(true).firstElementChild;
   ligne.dataset.id = appel.id;
 
-  const titre = document.createElement("span");
-  titre.className = "appel-outil";
   const nom = nomFiche(appel.arguments);
-  titre.textContent = `Outil ${appel.outil}` + (nom ? ` · ${nom}` : "");
+  ligne.querySelector(".appel-outil").textContent = `Outil ${appel.outil}` + (nom ? ` · ${nom}` : "");
 
-  const etat = document.createElement("span");
-  etat.className = "appel-etat";
-  etat.setAttribute("role", "status");
-  etat.textContent = "En cours";
-
-  const detail = document.createElement("details");
-  const resume = document.createElement("summary");
-  resume.textContent = "Détail";
-  const argumentsPre = document.createElement("pre");
   // Texte brut quand les arguments ne sont pas du JSON valide (événement « invalide »).
-  argumentsPre.textContent = typeof appel.arguments === "string"
+  ligne.querySelector(".arguments").textContent = typeof appel.arguments === "string"
     ? appel.arguments
     : JSON.stringify(appel.arguments, null, 2);
-  detail.append(resume, argumentsPre);
 
-  ligne.append(titre, " ", etat, detail);
   liste.append(ligne);
 }
 
@@ -57,9 +44,9 @@ export function mettreAJourAppel(tour, evenement) {
     ? "Exécuté"
     : `Refusé : ${motif}`;
 
-  const resultat = document.createElement("pre");
+  const resultat = ligne.querySelector(".resultat");
   resultat.textContent = evenement.resultat;
-  ligne.querySelector("details").append(resultat);
+  resultat.hidden = false;
 }
 
 // BAT-2 : demande de confirmation pour un écrasement proposé par le modèle.
