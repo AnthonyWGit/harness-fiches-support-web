@@ -147,15 +147,19 @@ def test_joindre_une_fiche(navigateur, monkeypatch):
 def test_creation_autorisee_et_ecrasement_refuse(navigateur, limites):
     route = nouvelle_conversation(navigateur)
     fiche = limites["dossier_fiches"] / "brouillon.md"
-    assert demander(navigateur, route, "écris brouillon.md")[-1]["type"] == "reponse"
+    # Une création ne déclenche aucune proposition (BAT-2).
+    assert [e["type"] for e in demander(navigateur, route, "écris brouillon.md")] == ["appel", "resultat", "reponse"]
     assert fiche.is_file()
     fiche.write_text("Une révision du support", encoding="utf-8")
     evenements_tour = demander(navigateur, route, "écris brouillon.md")
-    assert "non confirmé" in evenements_tour[-1]["texte"]
-    # BAT-1 : le refus d’écrasement est visible dans le flux, avec son motif, avant la réponse.
-    assert [e["type"] for e in evenements_tour] == ["appel", "resultat", "reponse"]
+    assert "appartient à la personne" in evenements_tour[-1]["texte"]
+    # BAT-1 + BAT-2 : le refus différé est visible dans le flux, avec son motif,
+    # suivi de la demande de confirmation, avant la réponse. Le fichier est inchangé.
+    assert [e["type"] for e in evenements_tour] == ["appel", "resultat", "confirmation", "reponse"]
     assert evenements_tour[1]["statut"] == "refuse"
-    assert "non confirmé" in evenements_tour[1]["resultat"]
+    assert "appartient à la personne" in evenements_tour[1]["resultat"]
+    assert evenements_tour[2]["nom"] == "brouillon.md"
+    assert evenements_tour[2]["id"]
     assert fiche.read_text(encoding="utf-8") == "Une révision du support"
 
 
