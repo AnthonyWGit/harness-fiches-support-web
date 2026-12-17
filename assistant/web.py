@@ -1,14 +1,14 @@
 """Adaptateur HTTP de l’assistant des fiches support."""
 
+import hashlib
 import json
-from dataclasses import dataclass, field
 from threading import Lock
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 from assistant import client, conversation, outils
 from assistant.configuration import RACINE, charger_configuration, charger_limites
@@ -23,20 +23,23 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     fiche: str | None = Field(default=None, max_length=255)
 
-    @field_validator("question", mode="before")
-    @classmethod
-    def retirer_espaces(cls, valeur):
-        return valeur.strip() if isinstance(valeur, str) else valeur
 
-
-@dataclass
 class ConversationWeb:
-    messages: list
-    verrou: Lock = field(default_factory=Lock)
+    """État d’une conversation web : ses messages, son verrou et ses propositions (BAT-2)."""
+
+    def __init__(self, messages):
+        self.messages = messages
+        self.verrou = Lock()
+        # Propositions en attente, par identifiant. Une proposition est un dictionnaire :
+        # {"id", "nom", "contenu", "empreinte", "appliquee"}. L’empreinte (SHA-256 du contenu
+        # de la fiche au moment de la proposition) servira à refuser une décision si la fiche
+        # a changé sur disque depuis.
+        self.propositions = {}
 
 
-def refuser_ecrasement(nom, contenu):
-    return False
+def empreinte_fiche(nom, limites):
+    """Renvoie l’empreinte SHA-256 du contenu actuel de la fiche."""
+    return hashlib.sha256(outils.chemin_autorise(nom, limites).read_bytes()).hexdigest()
 
 
 def ignorer_signal(texte):
@@ -58,31 +61,53 @@ def creer_application(*, configuration=None, limites=None):
     # Paquets installés par npm install. La table d’import de index.html y pointe.
     app.mount("/modules", StaticFiles(directory=MODULES_NPM, check_dir=False), name="modules")
 
-    @app.get("/", include_in_schema=False)
     def accueil():
         return FileResponse(INTERFACE / "index.html")
 
-    @app.get("/api/fiches")
     def lister_fiches() -> list[str]:
         return outils.lister_fiches(limites)
 
-    @app.post("/api/conversations", status_code=201)
     def ouvrir_conversation() -> dict[str, UUID]:
         identifiant = uuid4()
         conversations[identifiant] = ConversationWeb(conversation.nouvelle_conversation(limites))
         return {"id": identifiant}
 
-    # BAT-2 : garde la proposition dans la conversation sans modifier la fiche.
+    # BAT-2 (étape 1) : enregistre la proposition dans la conversation sans modifier la fiche.
+    # Le texte renvoyé devient le résultat transmis au modèle : la décision appartient à la personne.
     def suivre_tour(session, question):
         """Transmet chaque événement du tour dès que la boucle le produit."""
+        en_attente = []
+
+        def proposer_ecrasement(nom, contenu):
+            proposition = {
+                "id": uuid4(),
+                "nom": nom,
+                "contenu": contenu,
+                "empreinte": empreinte_fiche(nom, limites),
+                "appliquee": False,
+            }
+            session.propositions[proposition["id"]] = proposition
+            en_attente.append(proposition)
+            return (
+                f"Proposition enregistrée : la fiche {nom} existe déjà et reste inchangée. "
+                "La décision d’écraser ou de garder la fiche appartient à la personne."
+            )
+
         with session.verrou:
             messages = session.messages.copy()
             try:
                 for evenement in conversation.poser(
                     question, messages, service, configuration["modele"], limites,
-                    refuser_ecrasement, ignorer_signal,
+                    proposer_ecrasement, ignorer_signal,
                 ):
                     yield format_sse(evenement)
+                    # BAT-2 : la confirmation suit le résultat de l’appel, avant la réponse.
+                    if evenement["type"] == "resultat":
+                        while en_attente:
+                            proposition = en_attente.pop(0)
+                            yield format_sse(
+                                {"type": "confirmation", "id": str(proposition["id"]), "nom": proposition["nom"]}
+                            )
             except client.ServiceIndisponible:
                 yield format_sse({"type": "erreur", "message": f"{ERREUR_SERVICE} {QUESTION_NON_ENREGISTREE}"})
                 return
@@ -91,16 +116,14 @@ def creer_application(*, configuration=None, limites=None):
                 return
             session.messages = messages
 
-    @app.post(
-        "/api/conversations/{identifiant}/questions",
-        response_class=StreamingResponse,
-        responses={200: {"content": {"text/event-stream": {}}, "description": "Événements du tour, au format SSE."}},
-    )
     def poser_question(identifiant: UUID, demande: Question):
         session = conversations.get(identifiant)
         if session is None:
             raise HTTPException(404, "Conversation introuvable. Ouvre une nouvelle conversation.")
-        question = demande.question
+        # La question est nettoyée ici (sans validateur automatique) : espaces retirés, vide refusé.
+        question = demande.question.strip()
+        if not question:
+            raise HTTPException(422, "La question ne peut pas être vide.")
         if demande.fiche:
             try:
                 question = conversation.joindre_fiche(demande.fiche, question, limites)
@@ -108,6 +131,18 @@ def creer_application(*, configuration=None, limites=None):
                 raise HTTPException(400, str(erreur)) from erreur
         # Les erreurs détectées avant le flux gardent leur statut HTTP. Après, elles deviennent des événements.
         return StreamingResponse(suivre_tour(session, question), media_type="text/event-stream")
+
+    # Enregistrement manuel des routes (sans décorateur) : fonction + méthode HTTP + adresse.
+    app.add_api_route("/", accueil, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/api/fiches", lister_fiches, methods=["GET"])
+    app.add_api_route("/api/conversations", ouvrir_conversation, methods=["POST"], status_code=201)
+    app.add_api_route(
+        "/api/conversations/{identifiant}/questions",
+        poser_question,
+        methods=["POST"],
+        response_class=StreamingResponse,
+        responses={200: {"content": {"text/event-stream": {}}, "description": "Événements du tour, au format SSE."}},
+    )
 
     # BAT-2 : traite le choix dans une route POST distincte, sans rappeler le modèle.
     return app
