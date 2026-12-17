@@ -15,7 +15,7 @@ AIDE = """Pose ta question, puis valide avec Entrée.
 console = Console()
 
 
-def confirmer(nom):
+def confirmer(nom, contenu):
     """Demande à l’utilisateur s’il accepte d’écraser la fiche."""
     return Confirm.ask(f"La fiche {nom} existe déjà. L’écraser ?", default=False)
 
