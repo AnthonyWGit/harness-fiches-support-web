@@ -39,4 +39,4 @@
 
 ## Relecture
 
-- Relu par :
+- Relu par : Wetzstein Anthony
