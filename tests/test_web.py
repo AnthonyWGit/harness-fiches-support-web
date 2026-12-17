@@ -163,6 +163,85 @@ def test_creation_autorisee_et_ecrasement_refuse(navigateur, limites):
     assert fiche.read_text(encoding="utf-8") == "Une révision du support"
 
 
+# BAT-2 (étape 2) : la décision arrive par POST …/propositions/{id}, sans rappeler le modèle.
+
+
+def creer_proposition(navigateur, limites):
+    """Crée une proposition d’écrasement de brouillon.md et renvoie (conversation, confirmation, fiche)."""
+    fiche = limites["dossier_fiches"] / "brouillon.md"
+    fiche.write_text("Version actuelle\n", encoding="utf-8")
+    reponse = navigateur.post("/api/conversations")
+    identifiant = reponse.json()["id"]
+    evenements_tour = demander(navigateur, f"/api/conversations/{identifiant}/questions", "écris brouillon.md")
+    confirmation = next(e for e in evenements_tour if e["type"] == "confirmation")
+    assert fiche.read_text(encoding="utf-8") == "Version actuelle\n"
+    return identifiant, confirmation, fiche
+
+
+def decider(navigateur, identifiant, confirmation, decision):
+    return navigateur.post(
+        f"/api/conversations/{identifiant}/propositions/{confirmation['id']}",
+        json={"decision": decision},
+    )
+
+
+def test_decision_ecraser_remplace_la_fiche(navigateur, limites):
+    identifiant, confirmation, fiche = creer_proposition(navigateur, limites)
+    reponse = decider(navigateur, identifiant, confirmation, "ecraser")
+    assert reponse.status_code == 200
+    assert reponse.json() == {
+        "id": confirmation["id"],
+        "nom": "brouillon.md",
+        "decision": "ecraser",
+        "resultat": "Fiche brouillon.md remplacée.",
+    }
+    assert fiche.read_text(encoding="utf-8").startswith("# Brouillon de fiche")
+    # La même décision ne peut pas être appliquée deux fois.
+    assert decider(navigateur, identifiant, confirmation, "ecraser").status_code == 409
+
+
+def test_decision_garder_laisse_la_fiche_intacte(navigateur, limites):
+    identifiant, confirmation, fiche = creer_proposition(navigateur, limites)
+    reponse = decider(navigateur, identifiant, confirmation, "garder")
+    assert reponse.status_code == 200
+    assert reponse.json()["resultat"] == "Fiche brouillon.md gardée, inchangée."
+    assert fiche.read_text(encoding="utf-8") == "Version actuelle\n"
+    assert decider(navigateur, identifiant, confirmation, "garder").status_code == 409
+
+
+def test_decision_refusee_si_la_fiche_a_change_depuis(navigateur, limites):
+    identifiant, confirmation, fiche = creer_proposition(navigateur, limites)
+    fiche.write_text("Modifiée entre-temps\n", encoding="utf-8")
+    reponse = decider(navigateur, identifiant, confirmation, "ecraser")
+    assert reponse.status_code == 409
+    assert fiche.read_text(encoding="utf-8") == "Modifiée entre-temps\n"
+
+
+def test_decision_proposition_inconnue_ou_autre_conversation(navigateur, limites):
+    identifiant, confirmation, _fiche = creer_proposition(navigateur, limites)
+    inconnue = "00000000-0000-0000-0000-000000000000"
+    assert decider(navigateur, identifiant, {"id": inconnue}, "ecraser").status_code == 404
+    autre = nouvelle_conversation(navigateur).split("/")[3]
+    assert decider(navigateur, autre, confirmation, "ecraser").status_code == 404
+    assert decider(navigateur, inconnue, confirmation, "ecraser").status_code == 404
+
+
+def test_decision_invalide_rejete(navigateur, limites):
+    identifiant, confirmation, _fiche = creer_proposition(navigateur, limites)
+    assert decider(navigateur, identifiant, confirmation, "supprimer").status_code == 422
+
+
+def test_historique_mentionne_la_decision_pour_la_question_suivante(limites, monkeypatch):
+    service = ServiceSimule()
+    monkeypatch.setattr(client, "creer_client", lambda *_: service)
+    navigateur = TestClient(creer_application(configuration={"service": "simule", "modele": "simule"}, limites=limites))
+    identifiant, confirmation, _fiche = creer_proposition(navigateur, limites)
+    assert decider(navigateur, identifiant, confirmation, "ecraser").status_code == 200
+    assert demander(navigateur, f"/api/conversations/{identifiant}/questions", "Bonjour")[-1]["type"] == "reponse"
+    contenus = [m.get("content") or "" for m in service.requetes[-1]["messages"]]
+    assert any("Décision de la personne" in contenu and "brouillon.md" in contenu for contenu in contenus)
+
+
 def test_erreurs_http_avant_le_flux(navigateur):
     route = nouvelle_conversation(navigateur)
     assert navigateur.post(route, json={"question": "    "}).status_code == 422
