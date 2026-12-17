@@ -35,7 +35,7 @@ class ConversationWeb:
     verrou: Lock = field(default_factory=Lock)
 
 
-def refuser_ecrasement(nom):
+def refuser_ecrasement(nom, contenu):
     return False
 
 
