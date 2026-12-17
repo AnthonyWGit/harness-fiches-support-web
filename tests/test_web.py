@@ -78,6 +78,56 @@ def test_lecture_et_reponse_en_flux(navigateur):
     assert "Modifier le taux de TVA" in evenements[-1]["texte"]
 
 
+# BAT-1 : le flux SSE transmet « appel » puis « resultat » (même identifiant), avant la réponse.
+
+
+def test_flux_appel_resultat_reponse_pour_une_lecture(navigateur):
+    route = nouvelle_conversation(navigateur)
+    evenements_tour = demander(navigateur, route, "lis modifier-taux-tva.md")
+    assert [e["type"] for e in evenements_tour] == ["appel", "resultat", "reponse"]
+    appel, resultat, _reponse = evenements_tour
+    assert appel["outil"] == "lire_fiche"
+    assert appel["arguments"] == {"nom": "modifier-taux-tva.md"}
+    assert resultat["id"] == appel["id"]
+    assert resultat["statut"] == "execute"
+    assert "Modifier le taux de TVA" in resultat["resultat"]
+
+
+def test_flux_arguments_mal_formes_bruts_puis_refus(navigateur):
+    route = nouvelle_conversation(navigateur)
+    evenements_tour = demander(navigateur, route, "invalide")
+    assert [e["type"] for e in evenements_tour] == ["appel", "resultat", "reponse"]
+    assert evenements_tour[0]["arguments"] == '{"nom": '
+    assert evenements_tour[1]["statut"] == "refuse"
+    assert "arguments mal formés" in evenements_tour[1]["resultat"]
+
+
+def test_flux_lecture_absente_refusee(navigateur):
+    route = nouvelle_conversation(navigateur)
+    evenements_tour = demander(navigateur, route, "lis fiche-absente.md")
+    assert [e["type"] for e in evenements_tour] == ["appel", "resultat", "reponse"]
+    assert evenements_tour[1]["statut"] == "refuse"
+    assert "n’existe pas" in evenements_tour[1]["resultat"]
+
+
+def test_flux_boucle_appels_un_a_un_puis_erreur_de_limite(navigateur, limites):
+    route = nouvelle_conversation(navigateur)
+    evenements_tour = demander(navigateur, route, "boucle")
+    maximum = limites["appels_outil_max"]
+    assert [e["type"] for e in evenements_tour] == ["appel", "resultat"] * (maximum + 1) + ["erreur"]
+    for i in range(0, len(evenements_tour) - 1, 2):
+        assert evenements_tour[i + 1]["id"] == evenements_tour[i]["id"]
+    assert evenements_tour[-2]["statut"] == "refuse"
+    assert "Non exécuté" in evenements_tour[-2]["resultat"]
+
+
+def test_flux_question_sans_appel_et_fiche_jointe_sans_appel(navigateur):
+    route = nouvelle_conversation(navigateur)
+    assert [e["type"] for e in demander(navigateur, route, "Bonjour")] == ["reponse"]
+    # Une fiche jointe depuis le formulaire n’est pas un appel d’outil (BAT-1).
+    assert [e["type"] for e in demander(navigateur, route, "Résumé ?", "modifier-taux-tva.md")] == ["reponse"]
+
+
 def test_joindre_une_fiche(navigateur, monkeypatch):
     preparer = conversation.poser
     questions = []
@@ -100,7 +150,12 @@ def test_creation_autorisee_et_ecrasement_refuse(navigateur, limites):
     assert demander(navigateur, route, "écris brouillon.md")[-1]["type"] == "reponse"
     assert fiche.is_file()
     fiche.write_text("Une révision du support", encoding="utf-8")
-    assert "non confirmé" in demander(navigateur, route, "écris brouillon.md")[-1]["texte"]
+    evenements_tour = demander(navigateur, route, "écris brouillon.md")
+    assert "non confirmé" in evenements_tour[-1]["texte"]
+    # BAT-1 : le refus d’écrasement est visible dans le flux, avec son motif, avant la réponse.
+    assert [e["type"] for e in evenements_tour] == ["appel", "resultat", "reponse"]
+    assert evenements_tour[1]["statut"] == "refuse"
+    assert "non confirmé" in evenements_tour[1]["resultat"]
     assert fiche.read_text(encoding="utf-8") == "Une révision du support"
 
 
