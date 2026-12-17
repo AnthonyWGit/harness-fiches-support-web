@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from assistant import client, conversation, outils
 from assistant.configuration import RACINE, charger_configuration, charger_limites
@@ -23,6 +23,11 @@ QUESTION_NON_ENREGISTREE = "La question n’a pas été ajoutée à la conversat
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     fiche: str | None = Field(default=None, max_length=255)
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def retirer_espaces(cls, valeur):
+        return valeur.strip() if isinstance(valeur, str) else valeur
 
 
 class Decision(BaseModel):
@@ -67,12 +72,15 @@ def creer_application(*, configuration=None, limites=None):
     # Paquets installés par npm install. La table d’import de index.html y pointe.
     app.mount("/modules", StaticFiles(directory=MODULES_NPM, check_dir=False), name="modules")
 
+    @app.get("/", include_in_schema=False)
     def accueil():
         return FileResponse(INTERFACE / "index.html")
 
+    @app.get("/api/fiches")
     def lister_fiches() -> list[str]:
         return outils.lister_fiches(limites)
 
+    @app.post("/api/conversations", status_code=201)
     def ouvrir_conversation() -> dict[str, UUID]:
         identifiant = uuid4()
         conversations[identifiant] = ConversationWeb(conversation.nouvelle_conversation(limites))
@@ -122,14 +130,16 @@ def creer_application(*, configuration=None, limites=None):
                 return
             session.messages = messages
 
+    @app.post(
+        "/api/conversations/{identifiant}/questions",
+        response_class=StreamingResponse,
+        responses={200: {"content": {"text/event-stream": {}}, "description": "Événements du tour, au format SSE."}},
+    )
     def poser_question(identifiant: UUID, demande: Question):
         session = conversations.get(identifiant)
         if session is None:
             raise HTTPException(404, "Conversation introuvable. Ouvre une nouvelle conversation.")
-        # La question est nettoyée ici (sans validateur automatique) : espaces retirés, vide refusé.
-        question = demande.question.strip()
-        if not question:
-            raise HTTPException(422, "La question ne peut pas être vide.")
+        question = demande.question
         if demande.fiche:
             try:
                 question = conversation.joindre_fiche(demande.fiche, question, limites)
@@ -139,6 +149,7 @@ def creer_application(*, configuration=None, limites=None):
         return StreamingResponse(suivre_tour(session, question), media_type="text/event-stream")
 
     # BAT-2 (étape 2) : la décision arrive par une seconde requête, sans rappeler le modèle.
+    @app.post("/api/conversations/{identifiant}/propositions/{proposition}")
     def decider(identifiant: UUID, proposition: UUID, demande: Decision):
         session = conversations.get(identifiant)
         if session is None:
@@ -169,18 +180,5 @@ def creer_application(*, configuration=None, limites=None):
                 {"role": "user", "content": f"Décision de la personne sur la proposition pour {nom} : {decision_texte}."}
             )
             return {"id": str(proposition), "nom": nom, "decision": demande.decision, "resultat": resultat}
-
-    # Enregistrement manuel des routes (sans décorateur) : fonction + méthode HTTP + adresse.
-    app.add_api_route("/", accueil, methods=["GET"], include_in_schema=False)
-    app.add_api_route("/api/fiches", lister_fiches, methods=["GET"])
-    app.add_api_route("/api/conversations", ouvrir_conversation, methods=["POST"], status_code=201)
-    app.add_api_route(
-        "/api/conversations/{identifiant}/questions",
-        poser_question,
-        methods=["POST"],
-        response_class=StreamingResponse,
-        responses={200: {"content": {"text/event-stream": {}}, "description": "Événements du tour, au format SSE."}},
-    )
-    app.add_api_route("/api/conversations/{identifiant}/propositions/{proposition}", decider, methods=["POST"])
 
     return app
