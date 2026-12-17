@@ -37,7 +37,10 @@ export function ajouterAppel(tour, appel) {
   const resume = document.createElement("summary");
   resume.textContent = "Détail";
   const argumentsPre = document.createElement("pre");
-  argumentsPre.textContent = JSON.stringify(appel.arguments, null, 2);
+  // Texte brut quand les arguments ne sont pas du JSON valide (événement « invalide »).
+  argumentsPre.textContent = typeof appel.arguments === "string"
+    ? appel.arguments
+    : JSON.stringify(appel.arguments, null, 2);
   detail.append(resume, argumentsPre);
 
   ligne.append(titre, " ", etat, detail);
@@ -48,9 +51,11 @@ export function mettreAJourAppel(tour, evenement) {
   const ligne = [...tour.querySelectorAll(".appel")].find((element) => element.dataset.id === evenement.id);
   if (!ligne) return;
 
+  // Le motif renvoyé au modèle commence souvent par « Refusé : » : ne pas le répéter.
+  const motif = evenement.resultat.replace(/^Refusé\s*:\s*/, "");
   ligne.querySelector(".appel-etat").textContent = evenement.statut === "execute"
     ? "Exécuté"
-    : `Refusé : ${evenement.resultat}`;
+    : `Refusé : ${motif}`;
 
   const resultat = document.createElement("pre");
   resultat.textContent = evenement.resultat;
